@@ -1,1 +1,57 @@
 
+name: Test CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  # Stage 1: CI (Continuous Integration)
+  build-and-test:
+    name: CI - Build and Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build application
+        run: |
+          echo "Building project..."
+          mkdir -p build
+          echo "Build version: ${{ github.sha }}" > build/app.txt
+          echo "Build completed!"
+
+      - name: Run automated tests
+        run: |
+          echo "Running tests..."
+          test -f build/app.txt
+          echo "All tests passed!"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-build
+          path: build/app.txt
+
+  # Stage 2: CD (Continuous Deployment)
+  deploy:
+    name: CD - Deploy to Production
+    needs: build-and-test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: app-build
+
+      - name: Deploy application
+        run: |
+          echo "Deploying artifact..."
+          cat app.txt
+          echo "Deployment successful on $(date)!"
